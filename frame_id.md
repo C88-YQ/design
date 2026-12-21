@@ -3,7 +3,7 @@
 ## 1. Background
 
 1. Default frame ID resolution is inconsistent across Gazebo systems and sensors. This can confuse users and increase the learning curve.
-   1. `DiffDrive`, `AckermannSteering`, `MecanumDrive`, `SwerveDrive`, `TrackedVehicle`, and `OdometryPublisher` publish TF messages using `gz::msgs::Pose_V`. The first five systems use `{model_name}/odom` as the default `frame_id` and `{model_name}/{first_link_name}` as the default `child_frame_id`. `OdometryPublisher` uses `{model_name}/odom` and `{model_name}/base_footprint`, respectively.
+   1. `DiffDrive`, `AckermannSteering`, `MecanumDrive`, `SwerveDrive`, `TrackedVehicle`, and `OdometryPublisher` publish TF messages using `gz::msgs::Pose_V`. The first five systems use `{model_name}/odom` as the default `frame_id` and `{model_name}/{canonical_link_name}` as the default `child_frame_id`. `OdometryPublisher` uses `{model_name}/odom` and `{model_name}/base_footprint`, respectively.
    2. Sensors publish data messages with a `frame_id` in the header. The default value is the scoped name of the sensor entity, separated by `::` (e.g., `robot1::imu_link::imu`).
    3. `PosePublisher` can publish poses of different entities associated with the model to which it is attached. These include the poses of `links`, `sensors` ,`visuals`, and `collisions` relative to their parent entities, as well as the poses of nested `models` relative to their parent models. The message type can be either `gz::msgs::Pose_V` or `gz::msgs::Pose`, depending on the `use_pose_vector_msg` parameter.
 
@@ -112,13 +112,17 @@ The following rules apply to the `local`, `namespaced`, and `scoped` policies. T
 
    2. If the user does not specify a frame ID:
 
-      1. `DiffDrive`, `OdometryPublisher`, and similar systems:
+      1. `DiffDrive` and similar systems:
          - `frame_id`: `odom`
-         - `child_frame_id`: `{link_name}`
+         - `child_frame_id`: `{canonical_link_name}`
 
-      2. Sensors: `{sensor_name}`
+      2. `OdometryPublisher`,:
+         - `frame_id`: `odom`
+         - `child_frame_id`: `{model_name}`
 
-      3. `PosePublisher`: `{entity_name}`
+      3. Sensors: `{sensor_name}`
+
+      4. `PosePublisher`: `{entity_name}`
 
 3. **`namespaced`**
 
@@ -146,14 +150,18 @@ The following rules apply to the `local`, `namespaced`, and `scoped` policies. T
 
    2. If the user does not specify a frame ID:
 
-      1. `DiffDrive`, `OdometryPublisher`, and similar systems:
+      1. `DiffDrive` and similar systems:
 
          - `frame_id`: `{ns}/odom`
-         - `child_frame_id`: `{ns}/{link_name}`
+         - `child_frame_id`: `{ns}/{canonical_link_name}`
 
-      2. Sensors: `{ns}/{sensor_name}`
+      2. `OdometryPublisher`,:
+         - `frame_id`: `{ns}/odom`
+         - `child_frame_id`: `{ns}/{model_name}`
 
-      3. `PosePublisher`: `{ns}/{entity_name}`
+      3. Sensors: `{ns}/{sensor_name}`
+
+      4. `PosePublisher`: `{ns}/{entity_name}`
 
 4. **`scoped`**
 
@@ -182,13 +190,17 @@ The following rules apply to the `local`, `namespaced`, and `scoped` policies. T
 
    2. If the user does not specify a frame ID:
 
-      1. `DiffDrive`, `OdometryPublisher`, and similar systems:
+      1. `DiffDrive` and similar systems:
          - `frame_id`: `{ScopedName(model)}/odom`
          - `child_frame_id`: `{ScopedName(link)}`
 
-      2. Sensors: `{ScopedName(sensor)}`
+      2. `OdometryPublisher`:
+         - `frame_id`: `{ScopedName(model)}/odom`
+         - `child_frame_id`: `{ScopedName(model)}`
 
-      3. PosePublisher: `{ScopedName(entity)}`
+      3. Sensors: `{ScopedName(sensor)}`
+
+      4. PosePublisher: `{ScopedName(entity)}`
 
 #### 4.1.5 ***Sensor Frame ID Handling***
 
@@ -453,7 +465,7 @@ The following rules apply to the `local`, `namespaced`, and `scoped` policies. T
 
    However, `base_footprint` is a naming convention in ROS rather than a guaranteed frame in Gazebo. Even if a `base_footprint` link is defined in the URDF, it may be merged into another link during fixed joint lumping. Moreover, its pose may differ from the actual frame used to compute odometry. In this case, using `base_footprint` as the `child_frame_id` can be misleading.
 
-   Therefore, under the `local`, `namespaced`, and `scoped` policies, `OdometryPublisher` uses the actual reference link name instead of the hard-coded `base_footprint` suffix, following the same naming rules as `DiffDrive` and similar systems.
+   Since `OdometryPublisher` computes odometry based on the pose of the model frame, it uses the model name instead of the hard-coded `base_footprint` as the basis for the default `child_frame_id` under the `local`, `namespaced`, and `scoped` policies. This better reflects the pose being published.
 
    The `legacy` policy retains the existing behavior for backward compatibility.
 
