@@ -5,7 +5,7 @@
 1. Default frame ID resolution is inconsistent across Gazebo systems and sensors. This can confuse users and increase the learning curve.
    1. `DiffDrive`, `AckermannSteering`, `MecanumDrive`, `SwerveDrive`, `TrackedVehicle`, and `OdometryPublisher` publish TF messages using `gz::msgs::Pose_V`. The first five systems use `{model_name}/odom` as the default `frame_id` and `{model_name}/{first_link_name}` as the default `child_frame_id`. `OdometryPublisher` uses `{model_name}/odom` and `{model_name}/base_footprint`, respectively.
    2. Sensors publish data messages with a `frame_id` in the header. The default value is the scoped name of the sensor entity, separated by `::` (e.g., `robot1::imu_link::imu`).
-   3. `PosePublisher` can publish poses of different entities associated with the model to which it is attached. These include the poses of `links`, `visuals`, and `collisions` relative to their parent entities, as well as the poses of nested `models` relative to their parent models. The message type can be either `gz::msgs::Pose_V` or `gz::msgs::Pose`, depending on the `use_pose_vector_msg` parameter.
+   3. `PosePublisher` can publish poses of different entities associated with the model to which it is attached. These include the poses of `links`, `sensors` ,`visuals`, and `collisions` relative to their parent entities, as well as the poses of nested `models` relative to their parent models. The message type can be either `gz::msgs::Pose_V` or `gz::msgs::Pose`, depending on the `use_pose_vector_msg` parameter.
 
 2. In multi-robot scenarios, **the same SDF file** may be **reused** to spawn multiple robots. Although topics are separated by namespaces, frame IDs in the messages may still **conflict**. To represent all robots in a single TF tree in ROS, additional ROS nodes are needed to rewrite these frame IDs.
 
@@ -298,8 +298,6 @@ The following rules apply to the `local`, `namespaced`, and `scoped` policies. T
 
          Do not generate a `<gz:urdf_frame_id>` element. Emit a warning to inform the user that an additional transform may be required for ROS integration.
 
-         > Currently, `PosePublisher` does not support publishing pose of sensor entity. This functionality should be added to allow users to publish the required sensor transforms.
-
          **Example:**
 
          Original URDF:
@@ -439,13 +437,12 @@ The following rules apply to the `local`, `namespaced`, and `scoped` policies. T
 #### 4.1.7 ***Implementation Steps:***
 
 - [PR1](https://github.com/gazebosim/gz-sensors/pull/703) (`gz-sensors`): [DONE] Fix a bug where the frame ID parameter of some sensors has no effect.
-- PR2 (`gz-sim`): Add support for publishing sensor poses in `PosePublisher`.
-- PR3 (`sdformat`): Add support for automatically generating `<gz:urdf_frame_id>` during URDF-to-SDF conversion.
-- PR4 (`gz-sim`): Add utility functions and unit tests for frame ID resolution based on the selected policy.
-- PR5 (`gz-sim`): Add policy support and unit tests for `DiffDrive`, `AckermannSteering`, `MecanumDrive`, `SwerveDrive`, `TrackedVehicle`, and `OdometryPublisher`.
-- PR6 (`gz-sim`): Add frame ID policy support for sensors, including the handling of `<gz:urdf_frame_id>`, and add corresponding unit tests.
-- PR7 (`gz-sim`): Add frame ID policy support and unit tests for `PosePublisher`.
-- PR8 (`gz-sim`): Add support for configuring the frame ID policy through SDF and command-line options.
+- PR2 (`sdformat`): Add support for automatically generating `<gz:urdf_frame_id>` during URDF-to-SDF conversion.
+- PR3 (`gz-sim`): Add utility functions and unit tests for frame ID resolution based on the selected policy.
+- PR4 (`gz-sim`): Add policy support and unit tests for `DiffDrive`, `AckermannSteering`, `MecanumDrive`, `SwerveDrive`, `TrackedVehicle`, and `OdometryPublisher`.
+- PR5 (`gz-sim`): Add frame ID policy support for sensors, including the handling of `<gz:urdf_frame_id>`, and add corresponding unit tests.
+- PR6 (`gz-sim`): Add frame ID policy support and unit tests for `PosePublisher`.
+- PR7 (`gz-sim`): Add support for configuring the frame ID policy through SDF and command-line options.
 
 ### 4.2 Frame ID Rewriting
 
