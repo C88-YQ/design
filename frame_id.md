@@ -518,7 +518,7 @@ Currently, `ros_gz_bridge` provides the `override_frame_id` parameter. However, 
 3. It cannot override the frame IDs of individual transforms contained in a `gz::msgs::Pose_V` message.
 4. The same frame ID may appear in messages published on multiple topics. Users need to configure the override individually for each corresponding bridge, which requires repetitive manual configuration and may lead to inconsistent frame IDs across messages.
 
-To address these limitations, a more flexible frame ID rewriting mechanism based on regular expressions is proposed.
+To address these limitations, a more flexible frame ID rewriting mechanism is proposed, supporting exact frame ID replacement and prefix addition, with optional regular expression support for more complex use cases.
 
 #### 4.2.2 ***Rewriting Rules***
 
@@ -531,7 +531,7 @@ To address these limitations, a more flexible frame ID rewriting mechanism based
 
 3. The rewriting mechanism applies to both `frame_id` and `child_frame_id`, including those contained in nested messages such as `gz::msgs::Pose_V`.
 
-4. Frame ID rewriting is performed on Gazebo messages before Gazebo-to-ROS message conversion.
+4. Frame ID rewriting is performed on ROS messages after Gazebo-to-ROS message conversion and before publication. This ensures that rewriting rules operate on the converted frame IDs, including any existing normalization such as the conversion of `::` to `/`.
 
 5. If `override_frame_id` is configured for a bridge, frame ID rewriting is skipped for that bridge. The existing override behavior takes precedence to maintain backward compatibility.
 
@@ -636,7 +636,8 @@ This allows users to configure rewriting rules in a single place while restricti
 
 #### 4.2.4 ***Implementation Steps***
 
-- PR1 (`ros_gz`): Implement regular-expression-based frame ID rewriting in `ros_gz_bridge`.
+- PR1 (`ros_gz`): Implement frame ID rewriting based on exact string matching in `ros_gz_bridge`.
+- PR2 (`ros_gz`): Extend the frame ID rewriting mechanism with optional regular expression support.
 
 ## 5. Future Work
 
