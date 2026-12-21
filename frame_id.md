@@ -496,13 +496,14 @@ The following rules apply to the `local`, `namespaced`, and `scoped` policies. T
 #### 4.1.7 ***Implementation Steps:***
 
 - [PR1](https://github.com/gazebosim/gz-sensors/pull/703) (`gz-sensors`): [DONE] Fix a bug where the frame ID parameter of some sensors has no effect.
-- PR2 (`sdformat`): Preserve the original sensor reference frame and relative pose using `relative_to` during URDF-to-SDF conversion.
-- PR3 (`gz-sim`): Add utility functions and unit tests for frame ID resolution based on the selected policy.
-- PR4 (`gz-sim`): Add policy support and unit tests for `DiffDrive`, `AckermannSteering`, `MecanumDrive`, `SwerveDrive`, `TrackedVehicle`, and `OdometryPublisher`.
-- PR5 (`gz-sim`): Add frame ID policy support and corresponding unit tests for sensors.
-- PR6 (`gz-sim`): Add frame ID policy support and unit tests for `PosePublisher`.
-- PR7 (`gz-sim`): Add support for configuring the frame ID policy through SDF and command-line options.
-- PR8 (`gz-sim`): Decouple entity lookup in `VisualizeFrustum` from the frame ID to support custom frame IDs and the new frame ID policies.
+- PR2 (`gz-sensors`): Remove support for the deprecated `<gz_frame_id>`.
+- PR3 (`sdformat`): Preserve the original sensor reference frame and relative pose using `relative_to` during URDF-to-SDF conversion.
+- PR4 (`gz-sim`): Add utility functions and unit tests for frame ID resolution based on the selected policy.
+- PR5 (`gz-sim`): Add policy support and unit tests for `DiffDrive`, `AckermannSteering`, `MecanumDrive`, `SwerveDrive`, `TrackedVehicle`, and `OdometryPublisher`.
+- PR6 (`gz-sim`): Add frame ID policy support and corresponding unit tests for sensors.
+- PR7 (`gz-sim`): Add frame ID policy support and unit tests for `PosePublisher`.
+- PR8 (`gz-sim`): Add support for configuring the frame ID policy through SDF and command-line options.
+- PR9 (`gz-sim`): Decouple entity lookup in `VisualizeFrustum` from the frame ID to support custom frame IDs and the new frame ID policies.
 
 ### 4.2 Frame ID Rewriting
 
