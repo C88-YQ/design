@@ -210,7 +210,7 @@ The following rules apply to the `local`, `namespaced`, and `scoped` policies. T
 
    **Problem:**
 
-      When a URDF model is used in both Gazebo and ROS, two issues need to be considered:
+   When a URDF model is used in both Gazebo and ROS, two issues need to be considered:
 
    1. **Sensor Pose Offset:** If a sensor has a pose offset relative to its parent link, the sensor frame and the parent link frame represent different coordinate frames. Therefore, the parent link name cannot be directly used as the sensor frame ID.
 
@@ -218,27 +218,25 @@ The following rules apply to the `local`, `namespaced`, and `scoped` policies. T
 
    **Proposed Solution:**
 
-   Introduce a new element, `<gz:urdf_frame_id>`, to preserve the original URDF parent link name.
+   During fixed joint lumping, the URDF-to-SDF converter already preserves the original URDF link as an SDF `<frame>`.
 
-   Instead of directly injecting the original parent link name into `<frame_id>`, a separate element, `<gz:urdf_frame_id>`, is used to distinguish the frame ID generated during URDF-to-SDF conversion from the frame ID explicitly specified by the user.
+   Use the existing `relative_to` attribute of the sensor's `<pose>` element to preserve the original URDF reference frame and relative sensor pose without introducing a new SDF element.
 
-   Under the `legacy` policy, only `<frame_id>` is considered when checking for a specified frame ID, and `<gz:urdf_frame_id>` is ignored. If `<frame_id>` is not specified, the existing default frame ID resolution rules are used.
+   This allows Gazebo to determine whether the sensor frame coincides with the reference frame and resolve the default sensor frame ID according to the selected policy.
 
-   Under the new policies, `<gz:urdf_frame_id>` is considered when `<frame_id>` is not specified.
+   **URDF-to-SDF Conversion**
 
-   This allows the new policies to use the original URDF frame information without affecting the existing behavior under the `legacy` policy.
+   The following rules apply before fixed joint lumping, regardless of whether fixed joint lumping is enabled or a custom `<frame_id>` is specified.
 
-   The following rules are introduced during URDF-to-SDF conversion. The examples below use the `local` policy to demonstrate the proposed behavior.
+   Any explicitly specified `<frame_id>` is preserved during conversion.
 
-   1. **If the user specifies a custom frame ID:**
+   1. **Sensor without an explicitly specified `relative_to` attribute**
 
-      Preserve the custom frame ID without modification during the conversion.
+      Set the `relative_to` attribute of the sensor's `<pose>` element to the original URDF parent link name and preserve the original relative pose.
 
-   2. **If the user does not specify a custom frame ID:**
+      If no `<pose>` element is specified, generate one with an identity transform.
 
-      1. **Sensor without a pose offset relative to its original parent link**
-
-         Inject the original URDF parent link name into the sensor's `<gz:urdf_frame_id>` element.
+      * **Sensor without a pose offset relative to its original parent link**
 
          **Example:**
 
@@ -265,11 +263,13 @@ The following rules apply to the `local`, `namespaced`, and `scoped` policies. T
          <model name="robot">
            <link name="base_link">
              <sensor name="imu" type="imu">
-               <pose>0 0 0.2 0 0 0</pose>
-               <!-- Injected by the URDF-to-SDF converter -->
-               <gz:urdf_frame_id>imu_link</gz:urdf_frame_id>
+               <pose relative_to="imu_link">0 0 0 0 0 0</pose>
              </sensor>
            </link>
+           <frame name="base_sensor_joint" attached_to="base_link">
+             <pose>0 0 0.2 0 0 0</pose>
+           </frame>
+           <frame name="imu_link" attached_to="base_sensor_joint"/>
          </model>
          ```
 
@@ -281,26 +281,26 @@ The following rules apply to the `local`, `namespaced`, and `scoped` policies. T
            <joint name="base_sensor_joint" type="fixed">
              <parent>base_link</parent>
              <child>imu_link</child>
+             <pose relative_to="base_link">0 0 0.2 0 0 0</pose>
            </joint>
            <link name="imu_link">
-             <pose relative_to="base_link">0 0 0.2 0 0 0</pose>
+             <pose relative_to="base_sensor_joint">0 0 0 0 0 0</pose>
              <sensor name="imu" type="imu">
-               <!-- Injected by the URDF-to-SDF converter -->
-               <gz:urdf_frame_id>imu_link</gz:urdf_frame_id>
+               <pose relative_to="imu_link">0 0 0 0 0 0</pose>
              </sensor>
            </link>
          </model>
          ```
 
-         In the original URDF, the sensor has no pose offset relative to `imu_link`. Therefore, the sensor frame and the `imu_link` frame represent the same coordinate frame.
+         When fixed joint lumping is enabled, the sensor is moved to `base_link`, while `imu_link` is preserved as an SDF `<frame>`.
 
-         When fixed joint lumping is enabled, the sensor is moved to `base_link`, and its relative pose is updated accordingly. However, the original parent link name is preserved in `<gz:urdf_frame_id>`.
+         In both cases, the sensor pose remains expressed relative to `imu_link`, and the sensor frame coincides with the `imu_link` frame.
 
-         In both cases, under the `local` policy, the resulting sensor frame ID is `imu_link`, which matches the corresponding frame in the TF tree published by `robot_state_publisher`. No additional transform is required for the sensor.
+         Under the `local` policy, the resulting sensor frame ID is `imu_link`, which matches the corresponding frame in the TF tree published by `robot_state_publisher`. No additional transform is required for the sensor.
 
-      2. **Sensor with a pose offset relative to its original parent link**
+      * **Sensor with a pose offset relative to its original parent link**
 
-         Do not generate a `<gz:urdf_frame_id>` element. Emit a warning to inform the user that an additional transform may be required for ROS integration.
+         If no custom `<frame_id>` is specified, emit a warning during conversion to inform the user that an additional transform may be required for ROS integration.
 
          **Example:**
 
@@ -329,23 +329,62 @@ The following rules apply to the `local`, `namespaced`, and `scoped` policies. T
          <model name="robot">
            <link name="base_link">
              <sensor name="imu" type="imu">
-               <pose>0 0 0.3 0 0 0</pose>
-               <!-- No frame ID is injected -->
+               <pose relative_to="imu_link">0 0 0.1 0 0 0</pose>
              </sensor>
            </link>
-           <frame name="imu_link" attached_to="base_link">
+           <frame name="base_sensor_joint" attached_to="base_link">
              <pose>0 0 0.2 0 0 0</pose>
            </frame>
+           <frame name="imu_link" attached_to="base_sensor_joint"/>
          </model>
          ```
 
-         In this case, the sensor has a pose offset relative to `imu_link`. Using `imu_link` as the sensor frame ID would therefore be incorrect.
+         The original reference frame and relative sensor pose are preserved during conversion. The sensor remains 0.1 m above `imu_link` and 0.3 m above `base_link`.
 
-         Since no `<gz:urdf_frame_id>` is injected, the default sensor frame ID is used. Under the `local` policy, the resulting sensor frame ID is `imu`. However, the TF tree published by `robot_state_publisher` contains `imu_link` but does not contain `imu`. An additional transform is therefore required to represent the actual sensor frame in ROS.
+         Since the sensor has a pose offset relative to `imu_link`, using `imu_link` as the sensor frame ID would be incorrect.
 
-   These rules apply regardless of whether fixed joint lumping is enabled or disabled. Both the parent link name and the relative sensor pose used in these rules are taken from the original model before fixed joint lumping.
+         Under the `local` policy, the resulting sensor frame ID is `imu`. However, the TF tree published by `robot_state_publisher` only contains `imu_link` but does not contain `imu`. A warning is therefore emitted during URDF-to-SDF conversion to inform the user that an additional transform from `imu_link` to `imu` is required to represent the actual sensor frame in ROS.
 
-   The sensor frame ID is then resolved according to the selected frame ID policy in Gazebo.
+   2. **Sensor with an explicitly specified `relative_to` attribute**
+
+      If the user explicitly specifies `relative_to`, preserve the reference frame specified by `relative_to` and the pose values specified in `<pose>` without modification during URDF-to-SDF conversion.
+
+      If `<gazebo reference="...">` and `<pose relative_to="...">` refer to different frames, emit a warning about the potential implications for frame ID resolution.
+
+      **Example:**
+
+      ```xml
+      <gazebo reference="imu_link">
+        <sensor name="imu" type="imu">
+          <pose relative_to="base_link">0 0 0 0 0 0</pose>
+        </sensor>
+      </gazebo>
+      ```
+
+      In this case, the sensor is attached to `imu_link`, while its pose is expressed relative to `base_link`.
+
+      Since `base_link` may be used as the default sensor frame ID, users can explicitly specify `<frame_id>` to override this behavior.
+
+   **Sensor Frame ID Resolution in Gazebo**
+
+   An explicitly specified `<frame_id>` takes precedence and is resolved according to the selected policy.
+
+   If no `<frame_id>` is specified, the reference frame specified by `relative_to` is considered for default frame ID resolution when all of the following conditions are met:
+
+   - The `relative_to` attribute is non-empty.
+   - The sensor pose relative to the reference frame is an identity transform.
+   - The reference frame is rigidly attached to the sensor's parent link.
+
+   The following rules apply to each policy:
+
+   | Policy | Default Sensor Frame ID |
+   | --- | --- |
+   | `legacy` | Retain the existing behavior for backward compatibility. |
+   | `local` | Use the reference frame name if all the above conditions are met. Otherwise, use the sensor name. |
+   | `namespaced` | Prepend the resolved namespace to the default frame ID determined by the `local` policy. |
+   | `scoped` | Use the scoped name of the sensor entity, regardless of `relative_to`. |
+
+   These frame ID resolution rules apply to both native SDF models and models converted from URDF.
 
 3. **SDF-first Workflow**
 
@@ -441,10 +480,10 @@ The following rules apply to the `local`, `namespaced`, and `scoped` policies. T
 #### 4.1.7 ***Implementation Steps:***
 
 - [PR1](https://github.com/gazebosim/gz-sensors/pull/703) (`gz-sensors`): [DONE] Fix a bug where the frame ID parameter of some sensors has no effect.
-- PR2 (`sdformat`): Add support for automatically generating `<gz:urdf_frame_id>` during URDF-to-SDF conversion.
+- PR2 (`sdformat`): Preserve the original sensor reference frame and relative pose using `relative_to` during URDF-to-SDF conversion.
 - PR3 (`gz-sim`): Add utility functions and unit tests for frame ID resolution based on the selected policy.
 - PR4 (`gz-sim`): Add policy support and unit tests for `DiffDrive`, `AckermannSteering`, `MecanumDrive`, `SwerveDrive`, `TrackedVehicle`, and `OdometryPublisher`.
-- PR5 (`gz-sim`): Add frame ID policy support for sensors, including the handling of `<gz:urdf_frame_id>`, and add corresponding unit tests.
+- PR5 (`gz-sim`): Add frame ID policy support and corresponding unit tests for sensors.
 - PR6 (`gz-sim`): Add frame ID policy support and unit tests for `PosePublisher`.
 - PR7 (`gz-sim`): Add support for configuring the frame ID policy through SDF and command-line options.
 
