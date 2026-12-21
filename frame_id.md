@@ -182,7 +182,9 @@ The following rules apply to the `local`, `namespaced`, and `scoped` policies. T
             - `frame_id`: `{ScopedName(model)}/{custom_frame_id}`
             - `child_frame_id`: `{ScopedName(model)}/{custom_child_frame_id}`
 
-         2. Sensors: `{ScopedName(sensor_link)}/{custom_frame_id}`
+         2. Sensors: `{ScopedName(sensor_parent)}/{custom_frame_id}`
+
+            `sensor_parent` refers to the immediate parent entity of the sensor, which can be either a link or a joint.
 
          3. PosePublisher:
 
@@ -208,9 +210,9 @@ The following rules apply to the `local`, `namespaced`, and `scoped` policies. T
 
    URDF does not have a native sensor entity. In common ROS applications, a dedicated link is often used to represent the sensor frame, allowing `robot_state_publisher` to publish the corresponding transform based on the URDF.
 
-   In SDF, however, sensors are separate entities and may have pose offsets relative to their parent links. Therefore, using the parent link name as the default sensor frame ID may not correctly represent the actual sensor frame.
+   In SDF, however, sensors are separate entities and may be attached to either links or joints (e.g., force-torque sensors). They may also have pose offsets relative to their parent entities. Therefore, using the parent entity name as the default sensor frame ID may not correctly represent the actual sensor frame.
 
-   For this reason, the new policies use the sensor entity instead of its parent link to resolve the default frame ID.
+   For this reason, the new policies use the sensor entity instead of its parent entity to resolve the default frame ID, unless an applicable reference frame is available.
 
    However, additional handling is needed to simplify integration with URDF-based ROS applications.
 
@@ -234,7 +236,7 @@ The following rules apply to the `local`, `namespaced`, and `scoped` policies. T
 
    Use the existing `relative_to` attribute of the sensor's `<pose>` element to preserve the original URDF reference frame and relative sensor pose without introducing a new SDF element.
 
-   This allows Gazebo to determine whether the sensor frame coincides with the reference frame and resolve the default sensor frame ID according to the selected policy.
+   This allows Gazebo to determine whether the sensor frame coincides with the reference frame and, where applicable, use the reference frame for default frame ID resolution.
 
    **URDF-to-SDF Conversion**
 
@@ -244,7 +246,7 @@ The following rules apply to the `local`, `namespaced`, and `scoped` policies. T
 
    1. **Sensor without an explicitly specified `relative_to` attribute**
 
-      Set the `relative_to` attribute of the sensor's `<pose>` element to the original URDF parent link name and preserve the original relative pose.
+      Set the `relative_to` attribute of the sensor's `<pose>` element to the original URDF parent entity name (either a link or a joint) and preserve the original relative pose.
 
       If no `<pose>` element is specified, generate one with an identity transform.
 
@@ -383,9 +385,11 @@ The following rules apply to the `local`, `namespaced`, and `scoped` policies. T
 
    If no `<frame_id>` is specified, the reference frame specified by `relative_to` is considered for default frame ID resolution when all of the following conditions are met:
 
+   - The sensor is attached to a link.
    - The `relative_to` attribute is non-empty.
    - The sensor pose relative to the reference frame is an identity transform.
-   - The reference frame is rigidly attached to the sensor's parent link.
+
+   For sensors attached to joints (e.g., force-torque sensors), `relative_to` is not considered for default frame ID resolution, since `robot_state_publisher` does not publish joint names as TF frames. Users can explicitly specify `<frame_id>` to select the desired reference frame.
 
    The following rules apply to each policy:
 
