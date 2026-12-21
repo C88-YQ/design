@@ -573,66 +573,115 @@ With full-string matching, users can directly specify a frame ID for simple repl
 
 #### 4.2.3 ***Configuration***
 
-Frame ID rewriting rules are configured globally in `ros_gz_bridge`. Multiple rewriting rules can be specified.
+1. **YAML Configuration Format**
 
-In addition to `pattern` and `replacement`, each rewriting rule can contain an optional `scope` parameter to restrict its application to specific topics or message types.
+   Frame ID rewriting rules are configured globally in `ros_gz_bridge` through the existing YAML configuration file.
 
-The following parameters are supported within `scope`:
+   To support global rewriting rules, the existing YAML configuration format is extended to accept a top-level mapping with the following optional keys:
 
-- `gz_topics`: A list of regular expressions used to match Gazebo topic names.
-- `gz_types`: A list of fully qualified Gazebo message type names.
+   - `bridges`: A sequence of bridge configurations using the existing bridge entry format.
+   - `frame_id_rewriting`: A sequence of frame ID rewriting rules.
 
-Topic names are matched against the entire topic name using regular expressions. Message type names are matched exactly.
+   For backward compatibility, the existing top-level YAML sequence remains supported and is treated as equivalent to a sequence specified under the `bridges` key.
 
-If `scope` is not specified, the rewriting rule applies to all supported messages bridged from Gazebo to ROS.
+   **Existing Configuration Format:**
 
-If multiple matching conditions are specified within `scope`:
+   ```yaml
+   - ros_topic_name: "/robot1/odom"
+     gz_topic_name: "/robot1/odom"
+     ros_type_name: "nav_msgs/msg/Odometry"
+     gz_type_name: "gz.msgs.Odometry"
+     direction: GZ_TO_ROS
+   ```
 
-- At least one entry within each specified list must match (OR).
-- All specified lists must satisfy their matching conditions (AND).
-- Unspecified lists do not restrict the scope.
+   **Equivalent Extended Configuration Format:**
 
-**Example:**
+   ```yaml
+   bridges:
+     - ros_topic_name: "/robot1/odom"
+       gz_topic_name: "/robot1/odom"
+       ros_type_name: "nav_msgs/msg/Odometry"
+       gz_type_name: "gz.msgs.Odometry"
+       direction: GZ_TO_ROS
+   ```
 
-```yaml
-frame_id_rewriting:
-  # Apply to all bridged messages
-  - pattern: "robot1/robot1"
-    replacement: "robot1"
+   **Extended Configuration with Frame ID Rewriting:**
 
-  # Apply to specific Gazebo topics
-  - pattern: "robot2/(.*)"
-    replacement: "$1"
-    scope:
-      gz_topics:
-        - "/robot2/odom"
-        - "/robot2/tf"
+   ```yaml
+   bridges:
+     - ros_topic_name: "/robot1/odom"
+       gz_topic_name: "/robot1/odom"
+       ros_type_name: "nav_msgs/msg/Odometry"
+       gz_type_name: "gz.msgs.Odometry"
+       direction: GZ_TO_ROS
 
-  # Apply to Gazebo topics matching a regular expression
-  - pattern: "^robot3/(.*)$"
-    replacement: "$1"
-    scope:
-      gz_topics:
-        - "/robot3/.*"
+   frame_id_rewriting:
+     - pattern: "robot1/robot1"
+       replacement: "robot1"
+   ```
 
-  # Apply to a specific Gazebo message type
-  - pattern: "imu_sensor"
-    replacement: "imu_link"
-    scope:
-      gz_types:
-        - "gz.msgs.IMU"
+   Since both keys are optional, users can also specify `frame_id_rewriting` without specifying `bridges`. This allows rewriting rules to be configured independently of how bridges are created, including through command-line arguments or automated bridging.
 
-  # Combine topic and message type matching
-  - pattern: "^robot4/(.*)$"
-    replacement: "$1"
-    scope:
-      gz_topics:
-        - "/robot4/.*"
-      gz_types:
-        - "gz.msgs.IMU"
-```
+2. **Rewriting Rule Scope**
 
-This allows users to configure rewriting rules in a single place while restricting the application scope of individual rules when necessary.
+   In addition to `pattern` and `replacement`, each rewriting rule can contain an optional `scope` parameter to restrict its application to specific topics or message types.
+
+   The following parameters are supported within `scope`:
+
+   - `gz_topics`: A list of regular expressions used to match Gazebo topic names.
+   - `gz_types`: A list of fully qualified Gazebo message type names.
+
+   Topic names are matched against the entire topic name using regular expressions. Message type names are matched exactly.
+
+   If `scope` is not specified, the rewriting rule applies to all supported messages bridged from Gazebo to ROS.
+
+   If multiple matching conditions are specified within `scope`:
+
+   - At least one entry within each specified list must match (OR).
+   - All specified lists must satisfy their matching conditions (AND).
+   - Unspecified lists do not restrict the scope.
+
+   **Example:**
+
+   ```yaml
+   frame_id_rewriting:
+     # Apply to all supported bridged messages
+     - pattern: "robot1/robot1"
+       replacement: "robot1"
+
+     # Apply to specific Gazebo topics
+     - pattern: "robot2/(.*)"
+       replacement: "$1"
+       scope:
+         gz_topics:
+           - "/robot2/odom"
+           - "/robot2/tf"
+
+     # Apply to Gazebo topics matching a regular expression
+     - pattern: "^robot3/(.*)$"
+       replacement: "$1"
+       scope:
+         gz_topics:
+           - "/robot3/.*"
+
+     # Apply to a specific Gazebo message type
+     - pattern: "imu_sensor"
+       replacement: "imu_link"
+       scope:
+         gz_types:
+           - "gz.msgs.IMU"
+
+     # Combine topic and message type matching
+     - pattern: "^robot4/(.*)$"
+       replacement: "$1"
+       scope:
+         gz_topics:
+           - "/robot4/.*"
+         gz_types:
+           - "gz.msgs.IMU"
+   ```
+
+   This allows users to configure rewriting rules in a single place while restricting the application scope of individual rules when necessary.
 
 #### 4.2.4 ***Implementation Steps***
 
