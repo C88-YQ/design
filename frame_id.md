@@ -179,10 +179,10 @@ The following rules apply to the `local`, `namespaced`, and `scoped` policies. T
 
          1. `DiffDrive`, `OdometryPublisher`, and similar systems:
 
-            - `frame_id`: `{ScopedName(model)}/{frame_id}`
-            - `child_frame_id`: `{ScopedName(model)}/{child_frame_id}`
+            - `frame_id`: `{ScopedName(model)}/{custom_frame_id}`
+            - `child_frame_id`: `{ScopedName(model)}/{custom_child_frame_id}`
 
-         2. Sensors: `{ScopedName(sensor_link)}/{frame_id}`
+         2. Sensors: `{ScopedName(sensor_link)}/{custom_frame_id}`
 
          3. PosePublisher:
 
