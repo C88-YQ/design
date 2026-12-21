@@ -71,9 +71,10 @@ Frame ID policies aim to cover common use cases automatically, while frame ID re
 
 3. **Default Policy and Configuration Priority**
 
-   - The `legacy` policy is used by default to maintain backward compatibility.
-   - If a policy is specified through the command line, it takes precedence over the policy specified in the world SDF.
-   - A different default policy may be considered in future Gazebo releases.
+   - The `legacy` policy is initially used by default to maintain backward compatibility.
+   - In the next major release, `legacy` will be deprecated and `local` will become the default policy.
+   - The `legacy` policy will be removed in a subsequent major release.
+   - Command-line configuration takes precedence over the world SDF configuration.
 
 
 #### 4.1.3 ***Common Resolution Rules***
@@ -96,11 +97,13 @@ The following rules apply to the `local`, `namespaced`, and `scoped` policies. T
 
 #### 4.1.4 ***Policy-Specific Resolution Rules***
 
-1. **`legacy`**
+1. **`legacy` (Planned for Deprecation)**
 
    ***Motivation:*** Maintain backward compatibility and allow existing applications to continue working without modification.
 
    ***Resolution Rule:*** Keep the existing frame ID resolution rules.
+
+   ***Deprecation Plan:*** Deprecate `legacy` in `gz-sim 12`, with `local` becoming the default policy, and remove support for `legacy` in `gz-sim 13`.
 
 2. **`local`**
 
