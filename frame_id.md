@@ -202,6 +202,10 @@ The following rules apply to the `local`, `namespaced`, and `scoped` policies. T
 
    However, additional handling is needed to simplify integration with URDF-based ROS applications.
 
+   > Some cameras currently use a single frame ID for both images and point clouds, even though point clouds follow the X-forward convention while ROS expects images to reference a Z-forward optical frame.
+   >
+   > Several existing issues and PRs have discussed and explored potential solutions to this problem. As part of future work, we plan to revisit this issue and explore possible solutions once the overall frame ID design is largely finalized.
+
 2. **URDF-first Workflow**
 
    **Problem:**
@@ -577,7 +581,11 @@ This allows users to configure rewriting rules in a single place while restricti
 
 - PR1 (`ros_gz`): Implement regular-expression-based frame ID rewriting in `ros_gz_bridge`.
 
-## 5. Summary
+## 5. Future Work
+
+1. **Camera Optical Frame Handling:** Explore solutions to address the different frame conventions required by camera images and point clouds.
+
+## 6. Summary
 
 Frame ID policies and frame ID rewriting provide two complementary mechanisms for frame ID management.
 
