@@ -502,6 +502,7 @@ The following rules apply to the `local`, `namespaced`, and `scoped` policies. T
 - PR5 (`gz-sim`): Add frame ID policy support and corresponding unit tests for sensors.
 - PR6 (`gz-sim`): Add frame ID policy support and unit tests for `PosePublisher`.
 - PR7 (`gz-sim`): Add support for configuring the frame ID policy through SDF and command-line options.
+- PR8 (`gz-sim`): Decouple entity lookup in `VisualizeFrustum` from the frame ID to support custom frame IDs and the new frame ID policies.
 
 ### 4.2 Frame ID Rewriting
 
