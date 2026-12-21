@@ -524,10 +524,10 @@ To address these limitations, a more flexible frame ID rewriting mechanism is pr
 
 1. Each rewriting rule consists of two required parameters:
 
-   - `pattern`: A regular expression used to match the entire original frame ID. Frame IDs that do not contain regular expression special characters can also be specified directly.
-   - `replacement`: A replacement string that can be either a fixed frame ID or a string referencing captured groups in the regular expression.
+   - `from`: A regular expression used to match the entire original frame ID. Frame IDs that do not contain regular expression special characters can also be specified directly.
+   - `to`: A replacement string that can be either a fixed frame ID or a string referencing captured groups in the regular expression.
 
-2. If a frame ID matches the pattern, it is rewritten according to the replacement string. Otherwise, it remains unchanged.
+2. If a frame ID matches `from`, it is rewritten according to the `to` string. Otherwise, it remains unchanged.
 
 3. The rewriting mechanism applies to both `frame_id` and `child_frame_id`, including those contained in nested messages such as `gz::msgs::Pose_V`.
 
@@ -535,7 +535,7 @@ To address these limitations, a more flexible frame ID rewriting mechanism is pr
 
 5. If `override_frame_id` is configured for a bridge, frame ID rewriting is skipped for that bridge. The existing override behavior takes precedence to maintain backward compatibility.
 
-6. Rewriting rules are evaluated in the order in which they are specified. For each frame ID, only the first rule that satisfies both the pattern and scope matching conditions is applied.
+6. Rewriting rules are evaluated in the order in which they are specified. For each frame ID, only the first rule that satisfies both the `from` and scope matching conditions is applied.
 
 **Examples:**
 
@@ -544,8 +544,8 @@ To address these limitations, a more flexible frame ID rewriting mechanism is pr
    Replace a specific frame ID without using regular expression syntax.
 
    ```yaml
-   pattern: "robot1/robot1"
-   replacement: "robot1"
+   from: "robot1/robot1"
+   to: "robot1"
    ```
 
    | Original Frame ID | Rewritten Frame ID |
@@ -559,8 +559,8 @@ To address these limitations, a more flexible frame ID rewriting mechanism is pr
    Remove the `robot1/` prefix from all matching frame IDs.
 
    ```yaml
-   pattern: "^robot1/(.*)$"
-   replacement: "$1"
+   from: "^robot1/(.*)$"
+   to: "$1"
    ```
 
    | Original Frame ID | Rewritten Frame ID |
@@ -580,7 +580,7 @@ With full-string matching, users can directly specify a frame ID for simple repl
    To support global rewriting rules, the existing YAML configuration format is extended to accept a top-level mapping with the following optional keys:
 
    - `bridges`: A sequence of bridge configurations using the existing bridge entry format.
-   - `frame_id_rewriting`: A sequence of frame ID rewriting rules.
+   - `remap_frame_ids`: A sequence of frame ID rewriting rules.
 
    For backward compatibility, the existing top-level YAML sequence remains supported and is treated as equivalent to a sequence specified under the `bridges` key.
 
@@ -615,16 +615,16 @@ With full-string matching, users can directly specify a frame ID for simple repl
        gz_type_name: "gz.msgs.Odometry"
        direction: GZ_TO_ROS
 
-   frame_id_rewriting:
-     - pattern: "robot1/robot1"
-       replacement: "robot1"
+   remap_frame_ids:
+     - from: "robot1/robot1"
+       to: "robot1"
    ```
 
-   Since both keys are optional, users can also specify `frame_id_rewriting` without specifying `bridges`. This allows rewriting rules to be configured independently of how bridges are created, including through command-line arguments or automated bridging.
+   Since both keys are optional, users can also specify `remap_frame_ids` without specifying `bridges`. This allows rewriting rules to be configured independently of how bridges are created, including through command-line arguments or automated bridging.
 
 2. **Rewriting Rule Scope**
 
-   In addition to `pattern` and `replacement`, each rewriting rule can contain an optional `scope` parameter to restrict its application to specific topics or message types.
+   In addition to `from` and `to`, each rewriting rule can contain an optional `scope` parameter to restrict its application to specific topics or message types.
 
    The following parameters are supported within `scope`:
 
@@ -644,36 +644,36 @@ With full-string matching, users can directly specify a frame ID for simple repl
    **Example:**
 
    ```yaml
-   frame_id_rewriting:
+   remap_frame_ids:
      # Apply to all supported bridged messages
-     - pattern: "robot1/robot1"
-       replacement: "robot1"
+     - from: "robot1/robot1"
+       to: "robot1"
 
      # Apply to specific Gazebo topics
-     - pattern: "robot2/(.*)"
-       replacement: "$1"
+     - from: "robot2/(.*)"
+       to: "$1"
        scope:
          gz_topics:
            - "/robot2/odom"
            - "/robot2/tf"
 
      # Apply to Gazebo topics matching a regular expression
-     - pattern: "^robot3/(.*)$"
-       replacement: "$1"
+     - from: "^robot3/(.*)$"
+       to: "$1"
        scope:
          gz_topics:
            - "/robot3/.*"
 
      # Apply to a specific Gazebo message type
-     - pattern: "imu_sensor"
-       replacement: "imu_link"
+     - from: "imu_sensor"
+       to: "imu_link"
        scope:
          gz_types:
            - "gz.msgs.IMU"
 
      # Combine topic and message type matching
-     - pattern: "^robot4/(.*)$"
-       replacement: "$1"
+     - from: "^robot4/(.*)$"
+       to: "$1"
        scope:
          gz_topics:
            - "/robot4/.*"
